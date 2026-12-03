@@ -20,7 +20,7 @@ const card=(label,value)=>`<div class="card"><small>${esc(label)}</small><strong
 const table=(headers,rows)=>`<table><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.join('')||`<tr><td colspan="${headers.length}" class="muted">Nenhum registro</td></tr>`}</tbody></table>`;
 const cell=(...values)=>`<tr>${values.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`;
 function nav(){
- const pages=role==='admin'?(selectedBranchId?['Dashboard','Contêineres','Produtos','Movimentações','Levantamentos','Auditoria','← Filiais']:['Dashboard','Filiais','Contêineres','Produtos','Movimentações','Levantamentos','Auditoria']):['Dashboard','Estoque','Cadastrar produto','Levantamento','Entrada / Saída','Histórico'];
+ const pages=role==='admin'?(selectedBranchId?['Dashboard','Contêineres','Produtos','Movimentações','Levantamentos','Auditoria','← Filiais']:['Dashboard','Filiais']):['Dashboard','Estoque','Cadastrar produto','Levantamento','Entrada / Saída','Histórico'];
  $('nav').innerHTML=pages.map(x=>`<button data-tab="${x}" class="${(x==='← Filiais'?!selectedBranchId:tab===x)?'active':''}">${x}</button>`).join('');
  $('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{const next=b.dataset.tab;if(role==='admin'&&selectedBranchId){if(next==='← Filiais'){selectedBranchId=null;tab='Filiais'}else tab=next}else tab=next;render()});
 }
@@ -66,7 +66,9 @@ function renderAdmin(root){
  const date=v=>v?new Date(Number(v)).toLocaleString('pt-BR'):'—';
  const showBranchList=()=>{
   $('heading').textContent='Filiais';
-  root.innerHTML=`<div class="panel"><div class="admin-section-head"><div><h2>Filiais cadastradas</h2><p class="muted">Selecione uma filial para abrir seu painel completo.</p></div></div><div class="branch-list">${branches.map(b=>`<button type="button" class="branch-choice" data-branch="${esc(b.id)}"><span><strong>${esc(b.nome||b.codigo||b.id)}</strong><small>Código: ${esc(b.codigo||'—')} • ${b.active===false?'Inativa':'Ativa'}</small></span><span aria-hidden="true">›</span></button>`).join('')||'<p class="muted">Nenhuma filial cadastrada.</p>'}</div></div>`;
+  root.innerHTML=`<div class="panel"><div class="admin-section-head"><div><h2>Filiais cadastradas</h2><p class="muted">Cada filial possui seu próprio painel e seus próprios registros.</p></div><button type="button" id="addBranch">+ Adicionar filial</button></div><div class="branch-list">${branches.map(b=>`<button type="button" class="branch-choice" data-branch="${esc(b.id)}"><span><strong>${esc(b.nome||b.codigo||b.id)}</strong><small>Código: ${esc(b.codigo||'—')} • ${b.active===false?'Inativa':'Ativa'}</small></span><span aria-hidden="true">›</span></button>`).join('')||'<p class="muted">Nenhuma filial cadastrada.</p>'}</div><div id="branchEditor" hidden></div></div>`;
+  const branchEditor=$('branchEditor');
+  $('addBranch').onclick=()=>{branchEditor.hidden=false;branchEditor.innerHTML=`<h3>Nova filial</h3><form id="branchForm"><label>Nome da filial<input name="nome" maxlength="120" required placeholder="Ex.: Botucatu"></label><label>Código da filial<input name="codigo" maxlength="40" required placeholder="Ex.: BOT"></label><button type="submit">Salvar filial</button><button type="button" class="secondary" id="cancelBranch">Cancelar</button></form>`; $('cancelBranch').onclick=()=>{branchEditor.hidden=true;branchEditor.innerHTML=''}; $('branchForm').onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,btn=form.querySelector('[type="submit"]'),values=Object.fromEntries(new FormData(form));if(branches.some(b=>String(b.codigo||'').trim().toLowerCase()===String(values.codigo).trim().toLowerCase())){message('Já existe uma filial com esse código.');return}btn.disabled=true;try{await call('adminSave',{collection:'branches',data:{nome:String(values.nome).trim(),codigo:String(values.codigo).trim(),active:true}});await load();message('Filial cadastrada com sucesso.')}catch(err){message(err.message);btn.disabled=false}}};
   root.querySelectorAll('[data-branch]').forEach(btn=>btn.onclick=()=>{selectedBranchId=btn.dataset.branch;tab='Dashboard';render()});
  };
  if(selectedBranchId){
@@ -76,7 +78,7 @@ function renderAdmin(root){
   const branchProducts=products.filter(p=>containerIds.has(p.containerId));
   const branchMovements=movements.filter(m=>m.branchId?m.branchId===branch.id:containerIds.has(m.containerId)).sort((a,b)=>(Number(b.at)||0)-(Number(a.at)||0));
   const branchCounts=counts.filter(c=>c.branchId?c.branchId===branch.id:containerIds.has(c.containerId)).sort((a,b)=>(Number(b.at)||0)-(Number(a.at)||0));
-  const branchAudit=audit.filter(a=>containerIds.has(a.containerId)||a.detail?.branchId===branch.id||a.detail?.fromBranchId===branch.id||a.detail?.toBranchId===branch.id).sort((a,b)=>(Number(b.at)||0)-(Number(a.at)||0));
+  const branchAudit=audit.filter(a=>a.containerId===branch.id||containerIds.has(a.containerId)||a.detail?.branchId===branch.id||a.detail?.fromBranchId===branch.id||a.detail?.toBranchId===branch.id||(a.detail?.collection==='branches'&&a.detail?.recordId===branch.id)).sort((a,b)=>(Number(b.at)||0)-(Number(a.at)||0));
   const total=branchProducts.reduce((s,p)=>s+Number(p.quantidade||0),0);
   const stats=`<div class="cards branch-stats">${card('Contêineres',branchContainers.length)}${card('Produtos cadastrados',branchProducts.length)}${card('Unidades em estoque',total)}${card('Movimentações',branchMovements.length)}${card('Levantamentos',branchCounts.length)}</div>`;
   const back=`<div class="branch-workspace-head"><button type="button" class="secondary" id="backBranches">← Voltar às filiais</button><div><h2>${esc(branch.nome||branch.codigo||'Filial')}</h2><p class="muted">Código da filial: ${esc(branch.codigo||'—')}</p></div></div>`;
