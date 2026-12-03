@@ -31,3 +31,6 @@
 .branch-section-content{min-width:0;overflow-x:auto}
 .branch-section-content table{min-width:700px}
 @media(max-width:600px){.branch-section-tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:12px}.branch-section-tabs button{white-space:nowrap}.branch-section-content table{min-width:680px}}
+
+/* Painel completo por filial */
+.branch-workspace-head{display:flex;align-items:flex-start;gap:18px;flex-wrap:wrap;margin:8px 0 20px}.branch-workspace-head h2{margin:8px 0 2px}.branch-workspace-head .muted{margin:0}.branch-section-content{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}.branch-section-content table{min-width:850px}.admin-records{display:grid;gap:10px}.admin-record{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px;border:1px solid #e2e8f0;border-radius:10px}.admin-record small{display:block;color:#64748b;margin-top:5px}.admin-section-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.branch-stats{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}@media(max-width:600px){.branch-workspace-head{display:grid}.admin-record{align-items:flex-start;flex-direction:column}.branch-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.branch-stats .card{padding:14px}.branch-stats .card strong{font-size:23px}}
