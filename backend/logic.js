@@ -168,7 +168,7 @@ const api=async(req,res)=>{try{
    }catch(e){a.count++;a.until=a.count>=5?now()+15*60*1000:0;attempts.set(key,a);throw e.status===429?e:fail(401,'Credenciais inválidas')}
  }
  if(action==='adminOverview'||action==='adminList'){
-   await adminOnly(req);const paths=['branches','containers','catalogo','movimentacoes','levantamentos'];const values=await Promise.all(paths.map(p=>db.ref(p).get()));
+   await adminOnly(req);const paths=['branches','containers','catalogo','movimentacoes','levantamentos','audit'];const values=await Promise.all(paths.map(p=>db.ref(p).get()));
    return response(res,200,Object.fromEntries(paths.map((p,i)=>[p,values[i].val()||{}])));
  }
  if(action==='adminSave'){
