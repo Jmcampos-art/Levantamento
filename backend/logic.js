@@ -185,6 +185,13 @@ const api=async(req,res)=>{try{
      if(data.pin){const salt=crypto.randomBytes(16);safe.pinSalt=salt.toString('hex');safe.pinHash=crypto.scryptSync(String(data.pin),salt,64).toString('hex')}
      delete safe.pin;
    }
+   if(collection==='branches'){
+     const nome=clean(data.nome).slice(0,120),codigo=clean(data.codigo).slice(0,40);
+     if(!nome||!codigo)throw fail(400,'Nome e código da filial são obrigatórios');
+     const all=(await db.ref('branches').get()).val()||{};
+     if(Object.entries(all).some(([key,b])=>key!==recordId&&clean(b?.codigo).toLowerCase()===codigo.toLowerCase()))throw fail(409,'Já existe uma filial com esse código');
+     safe.nome=nome;safe.codigo=codigo;safe.active=data.active!==false;
+   }
    if(collection==='containers'){
      const old=(await db.ref(`containers/${recordId}`).get()).val();
      const newBranchId=clean(data.branchId);
@@ -204,7 +211,7 @@ const api=async(req,res)=>{try{
      const old=(await db.ref(`catalogo/${recordId}`).get()).val();if(old?.containerId&&old.containerId!==data.containerId)throw fail(400,'Transferência exige operação específica');
    }
    await db.ref(`${collection}/${recordId}`).update({...safe,updatedAt:now()});
-   await log('adminSave',who.uid,collection==='containers'?recordId:safe.containerId,{collection,recordId});return response(res,200,{id:recordId});
+   await log('adminSave',who.uid,(collection==='branches'||collection==='containers')?recordId:safe.containerId,{collection,recordId,branchId:collection==='branches'?recordId:safe.branchId});return response(res,200,{id:recordId});
  }
  if(action==='adminDelete'){
    const who=await adminOnly(req),collection=clean(payload.collection),id=clean(payload.id);
