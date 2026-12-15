@@ -63,7 +63,7 @@ const api=async(req,res)=>{try{
    const who=await viewer(req);
    const productId=clean(payload.productId),type=clean(payload.type),amount=Number(payload.quantity),requestId=clean(payload.requestId),employeeName=clean(payload.employeeName).slice(0,140),signature=clean(payload.signature);
    if(!/^[a-zA-Z0-9_-]{8,100}$/.test(requestId)||!['entrada','saida'].includes(type)||!Number.isSafeInteger(amount)||amount<1||amount>100000)throw fail(400,'Movimentação inválida');
-   if(type==='saida'&&(!employeeName||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(signature)||signature.length>350000))throw fail(400,'A saída exige nome do funcionário e assinatura válida.');
+   if(type==='saida'&&(!employeeName||!signature.startsWith('data:image/png;base64,')||!/^[A-Za-z0-9+/=]+$/.test(signature.slice('data:image/png;base64,'.length))||signature.length>350000))throw fail(400,'A saída exige nome do funcionário e assinatura válida.');
    const pRef=db.ref(`catalogo/${productId}`),snapshot=await pRef.get();
    if(!snapshot.exists()||snapshot.val().containerId!==who.containerId)throw fail(403,'Produto não pertence ao contêiner');
    const key=db.ref(`operationKeys/${requestId}`);
