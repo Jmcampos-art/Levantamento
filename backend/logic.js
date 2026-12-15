@@ -61,9 +61,9 @@ const api=async(req,res)=>{try{
  }
  if(action==='viewerMovement'){
    const who=await viewer(req);
-   const productId=clean(payload.productId),type=clean(payload.type),amount=Number(payload.quantity),requestId=clean(payload.requestId),employeeName=clean(payload.employeeName).slice(0,140),signature=clean(payload.signature);
+   const productId=clean(payload.productId),type=clean(payload.type),amount=Number(payload.quantity),requestId=clean(payload.requestId),deliveredBy=clean(payload.deliveredBy).slice(0,140),receiverName=clean(payload.receiverName).slice(0,140);
    if(!/^[a-zA-Z0-9_-]{8,100}$/.test(requestId)||!['entrada','saida'].includes(type)||!Number.isSafeInteger(amount)||amount<1||amount>100000)throw fail(400,'Movimentação inválida');
-   if(type==='saida'&&(!employeeName||!signature.startsWith('data:image/png;base64,')||!/^[A-Za-z0-9+/=]+$/.test(signature.slice('data:image/png;base64,'.length))||signature.length>350000))throw fail(400,'A saída exige nome do funcionário e assinatura válida.');
+   if(type==='saida'&&(!deliveredBy||!receiverName))throw fail(400,'A saída exige o nome de quem entregou e de quem recebeu o EPI.');
    const pRef=db.ref(`catalogo/${productId}`),snapshot=await pRef.get();
    if(!snapshot.exists()||snapshot.val().containerId!==who.containerId)throw fail(403,'Produto não pertence ao contêiner');
    const key=db.ref(`operationKeys/${requestId}`);
@@ -87,8 +87,8 @@ const api=async(req,res)=>{try{
        return {...current,quantidade:next,updatedAt:now()};
      });
      if(!tx.committed){const latest=await pRef.get();if(!latest.exists()||latest.val().containerId!==who.containerId)throw fail(403,'Produto inválido para este contêiner');const current=Number(latest.val().quantidade??0);if(!Number.isSafeInteger(current)||current<0)throw fail(409,'Quantidade cadastrada inválida. Corrija pelo levantamento.');if(type==='saida'&&current<amount)throw fail(409,'Estoque insuficiente para esta saída');throw fail(409,'Não foi possível atualizar o estoque. Tente novamente.');}
-     const movement={id:requestId,containerId:who.containerId,branchId:who.container.branchId,productId,type,quantity:amount,before,after,at:now(),note:clean(payload.note).slice(0,300),...(type==='saida'?{employeeName,signatureRef:`entregaAssinaturas/${requestId}`}:{ }),source:'codigo-conteiner'};
-     const updates={[`movimentacoes/${requestId}`]:movement,[`operationKeys/${requestId}/status`]:'done'};if(type==='saida')updates[`entregaAssinaturas/${requestId}`]={containerId:who.containerId,employeeName,signature,at:movement.at};await db.ref().update(updates);
+     const movement={id:requestId,containerId:who.containerId,branchId:who.container.branchId,productId,type,quantity:amount,before,after,at:now(),note:clean(payload.note).slice(0,300),...(type==='saida'?{deliveredBy,receiverName}:{ }),source:'codigo-conteiner'};
+     const updates={[`movimentacoes/${requestId}`]:movement,[`operationKeys/${requestId}/status`]:'done'};await db.ref().update(updates);
      await log('viewerMovement','codigo-conteiner',who.containerId,{requestId,type,productId});
      return response(res,200,movement);
    }catch(e){await key.child('status').set('needsReview');throw e}
