@@ -86,7 +86,7 @@ const api=async(req,res)=>{try{
        return {...current,quantidade:next,updatedAt:now()};
      });
      if(!tx.committed){const latest=await pRef.get();if(!latest.exists()||latest.val().containerId!==who.containerId)throw fail(403,'Produto inválido para este contêiner');const current=Number(latest.val().quantidade??0);if(!Number.isSafeInteger(current)||current<0)throw fail(409,'Quantidade cadastrada inválida. Corrija pelo levantamento.');if(type==='saida'&&current<amount)throw fail(409,'Estoque insuficiente para esta saída');throw fail(409,'Não foi possível atualizar o estoque. Tente novamente.');}
-     const movement={id:requestId,containerId:who.containerId,branchId:who.container.branchId,productId,type,quantity:amount,before,after,at:now(),note:clean(payload.note).slice(0,300),source:'codigo-conteiner'};
+     const employeeName=clean(payload.employeeName).slice(0,140),signature=clean(payload.signature);if(type==='saida'){if(!employeeName||!/^data:image\\/png;base64,[A-Za-z0-9+/=]+$/.test(signature)||signature.length>350000)throw fail(400,'A saída exige nome do funcionário e assinatura válida.')}const movement={id:requestId,containerId:who.containerId,branchId:who.container.branchId,productId,type,quantity:amount,before,after,at:now(),note:clean(payload.note).slice(0,300),...(type==='saida'?{employeeName,signature}:{}),source:'codigo-conteiner'};
      await db.ref().update({[`movimentacoes/${requestId}`]:movement,[`operationKeys/${requestId}/status`]:'done'});
      await log('viewerMovement','codigo-conteiner',who.containerId,{requestId,type,productId});
      return response(res,200,movement);
